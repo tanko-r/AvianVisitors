@@ -69,10 +69,12 @@ partial audio, help, suggestions routing, the frame maintenance route and
 serial-verified wireless ADB were checked. Keep the installed root-owned helper
 in sync with its tracked source whenever the route list changes.
 
-LAN admin access is configured without a password. Access via Tailscale or a
-public address still requires admin authentication; David asked to disable the
-app password entirely, and the intended scope of that remaining remote gate
-needs clarification. SSH and frame credentials are separate.
+David requested that the app admin password be disabled for all access,
+including the Cloudflare site. The app policy now applies to remote and local
+admin requests; with the policy off, anyone who can reach the site can access
+its admin menu. A fallback credential is configured privately on the Pi. SSH
+and frame credentials are separate. Keep the installed Caddy refresh helper in
+sync with its tracked source when changing this policy.
 
 ## Direct laptop Ethernet — 2026-11-26
 
