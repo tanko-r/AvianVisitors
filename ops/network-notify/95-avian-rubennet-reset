@@ -1,0 +1,7 @@
+#!/bin/sh
+# Do not block NetworkManager while the data reset runs.
+case "$1:$2" in
+    wlan0:up|wlan0:dhcp4-change)
+        /usr/bin/systemctl start --no-block avian-rubennet-reset.service
+        ;;
+esac

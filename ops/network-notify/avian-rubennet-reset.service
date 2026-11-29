@@ -1,0 +1,8 @@
+[Unit]
+Description=Run the one-time AvianVisitors reset on the saved recipient Wi-Fi
+After=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/avianvisitors/reset-on-rubennet.py
+TimeoutStartSec=30min
