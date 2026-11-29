@@ -5,6 +5,22 @@ complete. The Pi is running normally. Physical shipping checks remain below.
 Read [PROJECT-HANDOFF.md](PROJECT-HANDOFF.md) in full before further work;
 its newer dated notes supersede its historical temporary-ADB descriptions.
 
+## Armed one-time data reset — 2026-11-28
+
+At David's request, the Pi is armed to clear its existing detections,
+recordings, charts and Educators history once it connects to the saved
+`Don WiFi` profile for `RubenNET`. Existing separate development-computer
+backups and the reference-sound library are preserved. The event dispatcher and
+systemd timer are installed; root-only state reports `pending`. The current
+network is not RubenNET, and a simulated current-network dispatcher event left
+the state pending and recording services active. Five isolated tests cover
+network/profile matching, one-time behavior, failure, interruption and unsafe
+state. The actual destructive reset has not yet run. See
+[ops/network-notify/RESET-ON-RUBENNET.md](ops/network-notify/RESET-ON-RUBENNET.md).
+Do not re-arm or repeat a started/failed reset without inspecting recovery and
+an explicit owner request. BirdWeather remains off with no token configured;
+confirm the physical location and station token before enabling sharing.
+
 ## Checkout and deployment
 
 - Development checkout: `/home/david/Projects/avianvisitors`.
