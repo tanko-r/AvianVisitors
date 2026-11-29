@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "AvianVisitors display return",
+  "version": "1.0.0",
+  "description": "Return the frame's kiosk browser to the bird display from other websites.",
+  "content_scripts": [{
+    "matches": ["http://*/*", "https://*/*"],
+    "js": ["return.js"],
+    "css": ["return.css"],
+    "run_at": "document_idle"
+  }]
+}

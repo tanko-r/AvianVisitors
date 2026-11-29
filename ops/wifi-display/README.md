@@ -6,6 +6,13 @@ after Wi-Fi works; the frame uses its original wall adapter.
 
 ## Components
 
+The Pi kiosk loads `browser-return`, a local Chromium extension that adds a
+touchable **Back to bird display** overlay on other HTTP(S) pages, including
+standalone images. It returns that browser window to the local dashboard. The
+overlay is absent on the dashboard itself and does not run on the phone or
+other browsers. Install `../usb-display/start-desktop` to the existing private
+desktop-start path and restart `avian-display.service` after changing it.
+
 The app accepts horizontal wheel bursts as view swipes because AVNC touchscreen
 mode forwards its configured `gesture_swipe1=remote-scroll` this way. Pointer-only
 swipe tests do not exercise the frame path. Keep vertical scrolling enabled;
