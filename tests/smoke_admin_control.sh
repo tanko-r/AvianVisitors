@@ -869,6 +869,15 @@ expect_failure "old password proof" "current admin password is incorrect" \
   password_stdin "$new_password" "$admin" lan-auth-set-stdin 1
 new_password=AnotherPass12
 
+# The station owner can set a shorter fallback from SSH without changing the
+# 12-character minimum for password changes through the web interface.
+password_stdin Short77 "$admin" password-reset-stdin >/dev/null
+reset_verifier=$(state_field 4)
+printf '%s\0%s\0' "$reset_verifier" Short77 | php -r '
+  $parts = explode("\0", stream_get_contents(STDIN));
+  exit(count($parts) === 3 && password_verify($parts[1], $parts[0]) ? 0 : 1);
+' || fail "owner SSH fallback password did not become authoritative"
+
 # An interrupted in-place limiter update stays fail closed. The documented
 # SSH password reset must repair it before the new credential becomes active.
 printf '{"version":1' >/var/lib/avian-visitors/admin-auth.rate

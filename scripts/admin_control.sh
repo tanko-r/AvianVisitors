@@ -1041,11 +1041,11 @@ case "$action" in
       printf '\n' >/dev/tty
       [ "$new_password" = "$confirmed_password" ] \
         || fail "passwords did not match"
-      valid_admin_password "$new_password" 12 \
-        || fail "password must use 12 to 64 letters or numbers"
+      valid_admin_password "$new_password" 7 \
+        || fail "password must use 7 to 64 letters or numbers"
       unset confirmed_password
     else
-      read_password_fields 1 12
+      read_password_fields 1 7
       new_password=${PASSWORD_FIELDS[0]}
     fi
     safe_root_helper "$CADDY_REFRESH" \
@@ -1065,7 +1065,7 @@ case "$action" in
       old_policy=1
       new_epoch=0
     fi
-    new_verifier=$(hash_admin_password "$new_password") \
+    new_verifier=$(hash_admin_password "$new_password" 7) \
       || fail "could not hash new admin password"
     prepare_auth_state 1 "$new_epoch" "$new_verifier"
     transition_status=0
