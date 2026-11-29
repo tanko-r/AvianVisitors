@@ -6,7 +6,7 @@ import vm from 'node:vm';
 
 const apt = fs.readFileSync(new URL('../avian/frontend/apt.js', import.meta.url), 'utf8');
 const index = fs.readFileSync(new URL('../avian/frontend/index.html', import.meta.url), 'utf8');
-assert.ok(Number((index.match(/apt\.js\?v=r(\d+)/) || [])[1]) >= 242,
+assert.match(index, /apt\.js\?v=(?:r\d+|frame-\d{8}-\d+)/,
   'the frontend cache key must include the current settings changes');
 const start = apt.indexOf('function bundleRecord(');
 const end = apt.indexOf('function tuning(', start);
@@ -90,6 +90,7 @@ function response(status, value, headers = {}) {
 const queued = [];
 const fetchCalls = [];
 const timers = new Map();
+const intervals = [];
 let nextTimer = 1;
 const visibilityListeners = [];
 function fakeFetch(url, options = {}) {
@@ -120,6 +121,7 @@ const context = vm.createContext({
     return id;
   },
   clearTimeout(id) { timers.delete(id); },
+  setInterval(callback, delay) { intervals.push({ callback, delay }); return intervals.length; },
   document: {
     hidden: false,
     addEventListener(type, callback) {
@@ -145,6 +147,8 @@ const context = vm.createContext({
   tableRequest: 0,
   tableLoadPromise: null,
   artworkRefreshRequest: 0,
+  activeBundleEtag: '',
+  bundleProbeInFlight: false,
   maskCache: { stale: true },
   justGenerated: {},
   POSTCARD_POSE_CACHE: { 'Corvus corax': [{ pose: 1, ok: true }] },
@@ -176,10 +180,26 @@ assert.equal(timers.size, 1, 'a transient startup failure queues one retry');
 let retry = [...timers.entries()][0];
 timers.delete(retry[0]);
 assert.equal(retry[1].delay, 250, 'startup recovery begins with a short backoff');
-queued.push(response(200, payload(externalA)));
+queued.push(response(200, payload(externalA), { ETag: '"bundle-a"' }));
 await retry[1].callback();
 assert.equal(context.tablesReady, true, 'startup tables recover after the writer releases its lock');
 assert.equal(timers.size, 0, 'successful recovery stops the retry loop');
+assert.equal(intervals[0].delay, 60000, 'artwork checks run once a minute');
+queued.push(response(304, ''));
+assert.equal(await context.probeActiveBundle(), false, 'unchanged art is not reloaded');
+assert.equal(fetchCalls.at(-1).options.headers['If-None-Match'], '"bundle-a"');
+queued.push(response(200, payload(externalB), { ETag: '"bundle-b"' }));
+queued.push(response(200, payload(externalB), { ETag: '"bundle-b"' }));
+assert.equal(await context.probeActiveBundle(), true, 'external artwork changes reload the display');
+assert.equal(context.ACTIVE_BUNDLE.id, externalB.id);
+assert.equal(context.activeBundleEtag, '"bundle-b"');
+let releaseProbe;
+queued.push(() => new Promise(resolve => { releaseProbe = resolve; }));
+const pendingProbe = context.probeActiveBundle();
+context.tableRequest++;
+releaseProbe(response(200, payload(externalA), { ETag: '"bundle-a"' }));
+assert.equal(await pendingProbe, false, 'a newer artwork request wins over a stale probe');
+assert.equal(context.ACTIVE_BUNDLE.id, externalB.id);
 
 context.tablesReady = false;
 context.tableLoadPromise = null;

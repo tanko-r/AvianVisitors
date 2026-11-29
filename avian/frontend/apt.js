@@ -1252,6 +1252,8 @@
   var tableRequest = 0;
   var tableLoadPromise = null;
   var artworkRefreshRequest = 0;
+  var activeBundleEtag = '';
+  var bundleProbeInFlight = false;
 
   function bundleRecord(value) {
     return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -1510,6 +1512,7 @@
       return Promise.reject(new Error('selected bundle identity is invalid'));
     }
     var q = '?v=' + TABLE_VERSION + (bust ? '&t=' + Date.now() : '');
+    var responseEtag = '';
     var load = fetch('./avian/api/bundle-assets.php' + q, {
       method: 'GET', credentials: 'same-origin', cache: bust ? 'no-store' : 'default'
     }).then(function (response) {
@@ -1519,6 +1522,7 @@
         throw absent;
       }
       if (!response.ok) throw new Error('active bundle assets are unavailable');
+      responseEtag = response.headers && response.headers.get ? (response.headers.get('ETag') || '') : '';
       var contentType = response.headers && response.headers.get
         ? response.headers.get('Content-Type') : '';
       if (!/^application\/json(?:\s*;|$)/i.test(contentType || '')) {
@@ -1555,6 +1559,7 @@
         included: loaded.active.included,
         name: loaded.active.name
       };
+      activeBundleEtag = responseEtag;
       if (loaded.active.selection_revision) ACTIVE_BUNDLE.selection_revision = loaded.active.selection_revision;
       DIMS = loaded.dims;
       MASKS = loaded.masks;
@@ -1596,6 +1601,31 @@
     });
   }
   loadTablesAtStartup();
+
+  // Artwork is station-wide, while each display keeps its own browser session.
+  // A conditional request detects changes made on another device without
+  // transferring the geometry tables again when the selection is unchanged.
+  function probeActiveBundle() {
+    if (!tablesReady || !activeBundleEtag || bundleProbeInFlight ||
+        document.hidden || window.__avianFrameCapture) return Promise.resolve(false);
+    var observedEtag = activeBundleEtag;
+    var observedRequest = tableRequest;
+    bundleProbeInFlight = true;
+    return fetch('./avian/api/bundle-assets.php?v=' + TABLE_VERSION, {
+      method: 'GET', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'If-None-Match': observedEtag }
+    }).then(function (response) {
+      if (response.status === 304) return false;
+      if (!response.ok) throw new Error('active bundle check failed');
+      if (response.headers && response.headers.get && response.headers.get('ETag') === observedEtag) return false;
+      if (activeBundleEtag !== observedEtag || tableRequest !== observedRequest) return false;
+      return loadTables(true);
+    }).catch(function () { return false; }).then(function (changed) {
+      bundleProbeInFlight = false;
+      return changed;
+    });
+  }
+  setInterval(probeActiveBundle, 60 * 1000);
 
   function refreshBundleArtwork(expectedActive) {
     var expected = expectedBundleIdentity(expectedActive);
