@@ -817,8 +817,7 @@ function avian_require_admin_proof(): void {
 function avian_require_admin(): void {
     $server = $_SERVER;
     if (!avian_lan_admin_auth_required()
-        && !avian_admin_credential_requested($server)
-        && avian_is_direct_local_request($server)) {
+        && !avian_admin_credential_requested($server)) {
         return;
     }
     avian_require_admin_proof();

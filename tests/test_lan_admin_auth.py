@@ -345,7 +345,7 @@ class LanAdminAuthStaticTests(unittest.TestCase):
 
     def test_frontend_security_controls_have_settled_auth_paths(self):
         source = self.read("avian/frontend/apt.js")
-        self.assertIn("Require password on local network", source)
+        self.assertIn("Require admin password", source)
         self.assertIn("sudo /usr/local/sbin/avian-admin-control password-reset", source)
         self.assertIn("function AdminAuthCancelled", source)
         self.assertIn("function adminBasicAuthorization", source)

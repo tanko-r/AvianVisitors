@@ -8066,7 +8066,7 @@
     var hint = reconciliationNeeded
       ? 'the loaded access policy differs from this saved setting'
       : configured
-      ? 'lock Settings, System, Logs, and Tools on direct local connections'
+      ? 'lock Settings, System, Logs, and Tools on all connections'
       : 'From SSH, run: sudo /usr/local/sbin/avian-admin-control password-reset';
     var details = hint + '. Collage, Atlas, Stats, and recordings stay public. On plain HTTP, this blocks casual access '
       + 'but does not protect your password from a hostile network.';
@@ -8074,15 +8074,15 @@
     return ''
       + '<div class="lan-auth-control" data-lan-auth-control' + (canChangePassword ? ' data-password-change' : '') + '>'
       + '  <div class="menu-row">'
-      + '    <div class="access-copy"><span class="label">Require password on local network</span>'
-      + settingsInfoMarkup('lanAuthTip', 'About local password protection', details)
+      + '    <div class="access-copy"><span class="label">Require admin password</span>'
+      + settingsInfoMarkup('lanAuthTip', 'About admin password protection', details)
       + '    </div>'
       + '    <div class="lan-auth-head-actions">'
       + (canChangePassword
         ? '      <button type="button" class="settings-disclosure" data-password-change-open aria-controls="passwordChangeForm" aria-expanded="false">change admin password</button>'
         : '')
       + '    <button type="button" class="switch" role="switch" data-lan-auth'
-      + '      aria-label="Require password on local network" aria-describedby="lanAuthTip"'
+      + '      aria-label="Require admin password" aria-describedby="lanAuthTip"'
       + '      aria-checked="' + (on ? 'true' : 'false') + '"'
       + ((!configured && !on) ? ' disabled' : '') + '></button>'
       + '    </div>'
@@ -8650,7 +8650,7 @@
       showPassword(false);
       var on = sw.getAttribute('aria-checked') === 'true';
       if (on) {
-        if (!confirm('Turn off local admin password? Anyone on this network will be able to open Settings, System, Logs, and Tools.')) return;
+        if (!confirm('Turn off the admin password? Anyone who can reach this site can open Settings, System, Logs, and Tools.')) return;
         desired = false;
         submit.textContent = 'turn off';
         form.hidden = false;

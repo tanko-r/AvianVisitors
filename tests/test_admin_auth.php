@@ -77,6 +77,16 @@ check(!avian_is_direct_local_request(array_merge($caddyLocal, [
 ])), 'managed Caddy marker validates its synthesized scheme');
 putenv('AV_REQUIRE_AUTH=1');
 check(avian_lan_admin_auth_required(request()), 'required policy closes the direct bypass predicate');
+$authFile = dirname(__DIR__) . '/avian/api/admin-auth.php';
+$publicGate = 'require ' . var_export($authFile, true) . '; '
+    . '$_SERVER=["REQUEST_METHOD"=>"GET","REMOTE_ADDR"=>"203.0.113.10",'
+    . '"HTTP_HOST"=>"birds.example.com","AVIAN_DIRECT_LOCAL"=>"0"]; '
+    . 'avian_require_admin(); echo "ADMIN_OPEN";';
+$cmd = escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($publicGate);
+check(trim((string)shell_exec('AV_REQUIRE_AUTH=0 ' . $cmd)) === 'ADMIN_OPEN',
+    'disabled admin policy opens the public app menu');
+check(!str_contains((string)shell_exec('AV_REQUIRE_AUTH=1 ' . $cmd), 'ADMIN_OPEN'),
+    'enabled admin policy still protects the public app menu');
 $wrongCredentials = avian_basic_credentials(credential_request('wrong'));
 check(is_array($wrongCredentials)
     && !avian_admin_password_matches((string)$wrongCredentials[1], $required),

@@ -978,7 +978,7 @@ $stream_guard
       php_fastcgi @bundleExport unix/$bundle_fpm_sock {
         try_files {path} {path}/index.html {path}/index.php =404
         env AVIAN_DIRECT_LOCAL 0
-        env AVIAN_FORCE_AUTH 1
+        env AVIAN_FORCE_AUTH $AVIAN_REQUIRE_LAN_AUTH
         env AVIAN_EXTRACTED_ROOT $AVIAN_EXTRACTED_ROOT
         env AVIAN_STATION_TIMEZONE $AVIAN_STATION_TIMEZONE
         env AVIAN_BUNDLE_EXPORT_POOL 1
@@ -995,7 +995,7 @@ $stream_guard
       php_fastcgi unix/$fpm_sock {
         try_files {path} {path}/index.html {path}/index.php =404
         env AVIAN_DIRECT_LOCAL 0
-        env AVIAN_FORCE_AUTH 1
+        env AVIAN_FORCE_AUTH $AVIAN_REQUIRE_LAN_AUTH
         env AVIAN_EXTRACTED_ROOT $AVIAN_EXTRACTED_ROOT
         env AVIAN_STATION_TIMEZONE $AVIAN_STATION_TIMEZONE
       }
@@ -1015,7 +1015,7 @@ $stream_guard
     php_fastcgi unix/$fpm_sock {
       try_files {path} {path}/index.html {path}/index.php =404
       env AVIAN_DIRECT_LOCAL 0
-      env AVIAN_FORCE_AUTH 1
+      env AVIAN_FORCE_AUTH $AVIAN_REQUIRE_LAN_AUTH
       env AVIAN_EXTRACTED_ROOT $AVIAN_EXTRACTED_ROOT
       env AVIAN_STATION_TIMEZONE $AVIAN_STATION_TIMEZONE
     }

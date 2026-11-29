@@ -4,8 +4,7 @@
 // Returns the list of links shown in the side drawer when a user clicks
 // the menu button. The live JS expects {items: [{label, href, native}]}.
 //
-// Direct requests can be password protected by the station owner. Forwarded
-// and public-host requests always verify the same configured password.
+// The station owner can enable or disable the admin password for the app.
 
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
@@ -122,8 +121,7 @@ if ($menuAction === 'download-grant') {
 }
 
 $adminState = avian_admin_state();
-$passwordRequired = avian_lan_admin_auth_required()
-    || !avian_is_direct_local_request($_SERVER);
+$passwordRequired = avian_lan_admin_auth_required();
 if ($passwordRequired
     && (empty($adminState['valid']) || empty($adminState['configured']))) {
     http_response_code(401);
