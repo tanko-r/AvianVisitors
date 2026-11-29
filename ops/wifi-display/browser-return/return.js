@@ -14,6 +14,11 @@
     document.body.appendChild(link);
   }
 
-  ensureReturnButton();
-  new MutationObserver(ensureReturnButton).observe(document.documentElement, { childList: true, subtree: true });
+  function start() {
+    if (!document.documentElement) return;
+    ensureReturnButton();
+    new MutationObserver(ensureReturnButton).observe(document.documentElement, { childList: true, subtree: true });
+  }
+  if (document.documentElement) start();
+  else document.addEventListener('DOMContentLoaded', start, { once: true });
 })();

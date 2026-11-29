@@ -7,6 +7,6 @@
     "matches": ["http://*/*", "https://*/*"],
     "js": ["return.js"],
     "css": ["return.css"],
-    "run_at": "document_idle"
+    "run_at": "document_start"
   }]
 }
