@@ -157,6 +157,12 @@ printf 'caddy\n' >>/tmp/avian-release-flow/service-order.log
 EOF
 cat >"$repo/scripts/createdb.sh" <<'EOF'
 #!/bin/sh
+# The real createdb.sh opens $HOME/BirdNET-Pi/scripts/birds.db and chowns it
+# to $USER, so it fails when the maintenance environment omits either.
+if [ "${HOME:-}" != /home/bird ] || [ "${USER:-}" != bird ]; then
+  echo "createdb.sh needs the BirdNET-Pi HOME and USER" >&2
+  exit 1
+fi
 touch /home/bird/.createdb.called
 if [ -e /proc/self/fd/10 ] \
   && [ "$(stat -Lc '%d:%i' /proc/self/fd/10 2>/dev/null || true)" = \
@@ -357,6 +363,8 @@ cat >/usr/local/sbin/avian-educators <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 [ "$#" = 1 ] && [ "$1" = clear-all ] || exit 64
+# Match the real root helper, whose restrictive umask reaches the clear phases.
+umask 077
 mkdir -p /var/lib/avian-visitors
 if [ ! -e /var/lib/avian-visitors/educators.lock ]; then
   install -o root -g caddy -m 0660 /dev/null /var/lib/avian-visitors/educators.lock
@@ -422,6 +430,11 @@ fi
   || fail "clear-all-data retained a recording"
 [ -d "$extracted/By_Date" ] && [ -d "$extracted/Charts" ] && [ -d "$processed" ] \
   || fail "clear-all-data did not rebuild the data layout"
+# Caddy and PHP must still traverse the rebuilt webroot and data folders.
+for data_dir in "$recordings" "$extracted" "$extracted/By_Date" "$extracted/Charts" "$processed"; do
+  [ "$(stat -c '%a' -- "$data_dir")" = 775 ] \
+    || fail "clear-all-data rebuilt $data_dir with mode $(stat -c '%a' -- "$data_dir")"
+done
 assert_avian_runtime_links
 assert_stock_runtime_links
 [ ! -e "$extracted/local-packs" ] || fail "clear-all-data restored deferred bundle storage"

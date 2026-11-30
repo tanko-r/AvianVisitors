@@ -57,6 +57,11 @@ done
 case "$RECS_DIR" in "$EXTRACTED"|"$EXTRACTED"/*) echo "Unsafe recordings path" >&2; exit 1 ;; esac
 case "$PROCESSED" in "$RECS_DIR/"*) ;; *) echo "Unsafe processed path" >&2; exit 1 ;; esac
 case "$IDFILE" in "$BIRDNET_HOME/"*) ;; *) echo "Unsafe identification path" >&2; exit 1 ;; esac
+# The root helper starts this script with an empty environment and a private
+# umask. Restore the account context createdb.sh relies on, and rebuild data
+# folders that the Caddy and PHP accounts can still traverse.
+export HOME="$BIRDNET_HOME" USER="$BIRDNET_USER"
+umask 0002
 repo_dir=$BIRDNET_HOME/BirdNET-Pi
 my_dir=$repo_dir/scripts
 [ -d "$repo_dir/.git" ] && [ -d "$my_dir" ] \
