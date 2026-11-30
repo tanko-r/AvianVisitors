@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/admin-auth.php';
+require_once __DIR__ . '/cloudflare-access.php';
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 // Also permit direct tailnet access. This is deliberately scoped to the
@@ -22,7 +23,10 @@ function reference_tailnet_request(array $server): bool {
     }
     return !avian_has_forwarding_headers($server);
 }
-if (!avian_is_direct_local_request($_SERVER) && !reference_tailnet_request($_SERVER)) avian_require_admin_proof();
+// Viewers signed in through Cloudflare Access (verified JWT) may also play
+// the reference library; everyone else on the public path needs the admin menu.
+if (!avian_is_direct_local_request($_SERVER) && !reference_tailnet_request($_SERVER)
+    && avian_cloudflare_access_email($_SERVER) === null) avian_require_admin_proof();
 if (!in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)) avian_api_fail(405, 'GET required');
 $name = $_GET['name'] ?? '';
 if (!is_string($name) || strlen($name) > 200) avian_api_fail(400, 'invalid species');
