@@ -2144,9 +2144,11 @@ body.postcard-open { overflow: hidden; }
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  scrollbar-width: none;
+  /* A visible, slim bar shows that more recordings sit below the fold. */
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--card-muted) 60%, transparent) transparent;
+  scrollbar-gutter: stable;
 }
-.postcard-recordings ol::-webkit-scrollbar { display: none; }
 .postcard-recordings .rec-row {
   display: block;
   margin: 0; padding: 0;
