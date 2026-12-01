@@ -267,6 +267,24 @@ function one(SQLite3 $db, string $sql, array $bind = []) {
     return $r[0] ?? null;
 }
 
+// Newest-first detections for one species. With $perDay, keep only each
+// day's most confident recordings; the ranking runs in SQL so busy days cannot
+// push earlier days off the returned page.
+function speciesDetections(SQLite3 $db, string $sci, int $limit, int $offset, ?int $perDay): array {
+    $columns = 'detection_id, Date AS d, Time AS t, File_Name AS file, Confidence AS conf';
+    $page = ' ORDER BY d DESC, t DESC LIMIT ' . $limit . ' OFFSET ' . $offset;
+    if ($perDay === null) {
+        return rows($db, "SELECT $columns FROM detections WHERE Sci_Name = :sn" . $page, [':sn' => $sci]);
+    }
+    return rows($db,
+        'SELECT detection_id, d, t, file, conf FROM ('
+        . "SELECT $columns, ROW_NUMBER() OVER ("
+        . 'PARTITION BY Date ORDER BY Confidence DESC, Time DESC, detection_id DESC) AS day_rank '
+        . 'FROM detections WHERE Sci_Name = :sn) WHERE day_rank <= :per_day' . $page,
+        [':sn' => $sci, ':per_day' => $perDay]
+    );
+}
+
 function validIsoDate(string $date): bool {
     $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
     return $parsed !== false && $parsed->format('Y-m-d') === $date;
@@ -422,12 +440,8 @@ switch ($action) {
         if ($sci === '') { http_response_code(400); birdnetRespond($db, $educatorScope, ['error' => 'sci= required']); break; }
         $limit = max(1, min(1000, (int)($_GET['limit'] ?? 500)));
         $offset = max(0, (int)($_GET['offset'] ?? 0));
-        $detections = rows($db,
-          "SELECT detection_id, Date AS d, Time AS t, File_Name AS file, Confidence AS conf "
-        . "FROM detections WHERE Sci_Name = :sn ORDER BY Date DESC, Time DESC "
-        . "LIMIT ".$limit." OFFSET ".$offset,
-          [':sn' => $sci]
-        );
+        $perDay = isset($_GET['per_day']) ? max(1, min(50, (int)$_GET['per_day'])) : null;
+        $detections = speciesDetections($db, $sci, $limit, $offset, $perDay);
         $summary = one($db,
           "SELECT Com_Name AS com, COUNT(*) AS total, MIN(Date||' '||Time) AS first_seen, "
         . "       MAX(Date||' '||Time) AS last_seen, MAX(Confidence) AS best_conf "
@@ -444,7 +458,7 @@ switch ($action) {
                 $d['vocalization_status'] = 'unclassified';
                 return $d;
             }, $detections),
-            'page' => ['limit' => $limit, 'offset' => $offset, 'returned' => count($detections)],
+            'page' => ['limit' => $limit, 'offset' => $offset, 'per_day' => $perDay, 'returned' => count($detections)],
         ]);
         break;
     }

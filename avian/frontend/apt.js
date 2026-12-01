@@ -9084,6 +9084,8 @@
   // re-fetch. Wikipedia + per-species endpoints are slow over the
   // tunnel; one fetch per session is plenty.
   var SPECIES_CACHE = {};
+  // Species cards list only each day's most confident recordings.
+  var RECORDINGS_PER_DAY = 5;
   var WIKI_CACHE = {};
   var modalAudio = null;
   var modalRecBtn = null;
@@ -9906,7 +9908,7 @@
     var cacheSpecies = educatorSpeciesCacheAllowed(speciesScope);
     var loadSpecies = cacheSpecies && SPECIES_CACHE[speciesCacheKey]
       ? Promise.resolve(SPECIES_CACHE[speciesCacheKey])
-      : scopedFetchJson('species', { sci: sci }, speciesRequest).then(function (j) {
+      : scopedFetchJson('species', { sci: sci, per_day: RECORDINGS_PER_DAY }, speciesRequest).then(function (j) {
         if (speciesRequest.generation !== educatorScopeGeneration) throw new Error('stale educator scope');
         if (cacheSpecies) SPECIES_CACHE[speciesCacheKey] = j;
         return j;
@@ -9922,7 +9924,10 @@
       rarEl.textContent = rar;
       if (rar === 'rare') rarEl.classList.add('rare');
       var dets = j.detections || [];
-      document.getElementById('modalRecCount').textContent = dets.length + (dets.length === 1 ? ' recording' : ' recordings');
+      // The API keeps each day's most confident recordings; say how many exist.
+      var recTotal = +s.total || dets.length;
+      document.getElementById('modalRecCount').textContent = (dets.length < recTotal ? dets.length + ' of ' : '')
+        + recTotal.toLocaleString() + (recTotal === 1 ? ' recording' : ' recordings');
       document.getElementById('modalRecordings').innerHTML = dets.length
         ? dets.map(function (d) {
           return '<li class="rec-row" data-file="' + escHtml(d.file || '') + '" data-date="' + escHtml(d.d || '')
